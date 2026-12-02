@@ -1,0 +1,64 @@
+name: Linux CarPlay
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+      - run: ./carplay/build host-test
+
+  firmware:
+    name: D213 Linux NAND (${{ matrix.radio }}, ${{ matrix.authentication }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - radio: aic8800d40
+            authentication: hardware
+            output: output/d211-carplay
+          - radio: aic8800d40
+            authentication: software
+            output: output/d211-carplay-software
+          - radio: rtl8733bs
+            authentication: hardware
+            output: output/d211-carplay-rtl8733bs
+          - radio: rtl8733bs
+            authentication: software
+            output: output/d211-carplay-rtl8733bs-software
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+      - name: Install SDK host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cmake cpio dosfstools fakeroot file flex gawk libncurses-dev libssl-dev mtools pkg-config python3-dev rsync unzip wget xz-utils
+      - name: Fetch the pinned SDK toolchain
+        run: git lfs pull --include=toolchain/riscv64-linux-glibc-x86_64-V2.10.1.tar.gz --exclude= origin
+      - name: Cross-build and verify NAND firmware
+        env:
+          CARPLAY_RADIO: ${{ matrix.radio }}
+          CARPLAY_AUTH_PROFILE: ${{ matrix.authentication }}
+          JOBS: 4
+        run: ./carplay/build firmware
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: D213ECV-DEMO-V4-0-linux-nand-${{ matrix.radio }}-${{ matrix.authentication }}
+          if-no-files-found: error
+          path: |
+            ${{ matrix.output }}/images/d211_*.img
+            ${{ matrix.output }}/images/firmware-manifest.json
+            ${{ matrix.output }}/images/SHA256SUMS
+            ${{ matrix.output }}/images/diplay-local.args

@@ -15,6 +15,8 @@
 # Top-level generic files
 #
 /output
+/dl/carplay-lvgl/
+/dl/carplay-rtk-hciattach/
 target/d211/Config.in.old
 source/third-party/
 source/uboot-2021.10/arch/riscv/dts/d211-ddr.dtsi

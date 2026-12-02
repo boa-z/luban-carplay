@@ -1,0 +1,3 @@
+[submodule "carplay"]
+	path = carplay
+	url = https://github.com/boa-z/luban-carplay-external.git
