@@ -462,7 +462,9 @@ $(BUILD_DIR)/%/.stamp_staging_installed:
 				$(addprefix $(STAGING_DIR)/usr/bin/,$($(PKG)_CONFIG_SCRIPTS)) ;\
 	fi
 	@$(call MESSAGE,"Fixing libtool files")
-	for la in $$(find $(STAGING_DIR)/usr/lib* -name "*.la"); do \
+	$(Q)(flock -x 9 || exit 1; \
+	libtool_files=$$(find $(STAGING_DIR)/usr/lib* -ignore_readdir_race -name "*.la") || exit 1; \
+	for la in $$libtool_files; do \
 		cp -a "$${la}" "$${la}.fixed" && \
 		$(SED) "s:$(BASE_DIR):@BASE_DIR@:g" \
 			-e "s:$(STAGING_DIR):@STAGING_DIR@:g" \
@@ -480,7 +482,7 @@ $(BUILD_DIR)/%/.stamp_staging_installed:
 		else \
 			mv "$${la}.fixed" "$${la}"; \
 		fi || exit 1; \
-	done
+	done) 9>"$(BUILD_DIR)/.libtool-fixup.lock"
 	@$(call step_end,install-staging)
 	$(Q)touch $@
 
@@ -578,6 +580,7 @@ $(BUILD_DIR)/%/.stamp_prebuilt_patched:
 	$(Q)touch $@
 $(BUILD_DIR)/%/.stamp_prebuilt_extracted:
 	@$(call MESSAGE,"Extracting prebuilt binary tarball")
+	$(call prepare-per-package-directory,$($(PKG)_FINAL_EXTRACT_DEPENDENCIES))
 	$($(PKG)_PREBUILT_EXTRACT_CMDS)
 	@tools/support/scripts/fix-prebuilt-rpath.sh $($(PKG)_NAME) $($(PKG)_BASENAME) $($(PKG)_DIR)
 	$(Q)touch $@
@@ -1006,7 +1009,7 @@ endif
 
 ifeq ($$($(2)_USE_PREBUILT_TARBALL),YES)
 ifeq ($$(filter host-tar host-patchelf,$(1)),)
-$(2)_DEPENDENCIES += host-patchelf
+$(2)_EXTRACT_DEPENDENCIES += host-patchelf
 endif
 endif
 

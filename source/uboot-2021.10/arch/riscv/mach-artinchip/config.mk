@@ -71,7 +71,9 @@ AIC_ENV_PART_ADDR := include/generated/image_cfg_part_config.h
 AIC_ENV_PART := $(obj)/$(AIC_ENV_PART_ADDR)
 
 INPUTS-y += $(AIC_ENV_PART_ADDR)
+prepare1: $(AIC_ENV_PART)
 
+quiet_cmd_touch_part_config = PART    $@
 cmd_touch_part_config = $(make_part) -c $< -d $@
 
 $(AIC_ENV_PART): $(AIC_ENV_IMAGE) FORCE
