@@ -2364,6 +2364,38 @@ static int usb_enumerate_device_otg(struct usb_device *udev)
 }
 
 
+static void usb_request_apple_carplay(struct usb_device *udev)
+{
+	struct usb_device_descriptor original = udev->descriptor;
+	u16 product = le16_to_cpu(original.idProduct);
+	u8 response;
+	int attempt;
+
+	if (!IS_ENABLED(CONFIG_USB_APPLE_CARPLAY) || !udev->authorized ||
+	    le16_to_cpu(original.idVendor) != 0x05ac ||
+	    product < 0x1200 || product >= 0x1300)
+		return;
+
+	if (usb_control_msg_recv(udev, 0, 0x52, USB_DIR_IN | USB_TYPE_VENDOR |
+				 USB_RECIP_DEVICE, 0, 4, &response, 1, 1000,
+				 GFP_NOIO))
+		return;
+
+	for (attempt = 0; attempt < 5; attempt++) {
+		msleep(100);
+		if (usb_get_device_descriptor(udev, sizeof(original)) !=
+		    sizeof(original) ||
+		    udev->descriptor.idVendor != original.idVendor ||
+		    udev->descriptor.idProduct != original.idProduct ||
+		    udev->descriptor.bLength != sizeof(original)) {
+			udev->descriptor = original;
+			break;
+		}
+		if (udev->descriptor.bNumConfigurations > original.bNumConfigurations)
+			break;
+	}
+}
+
 /**
  * usb_enumerate_device - Read device configs/intfs/otg (usbcore-internal)
  * @udev: newly addressed device (in ADDRESS state)
@@ -2384,6 +2416,7 @@ static int usb_enumerate_device(struct usb_device *udev)
 	struct usb_hcd *hcd = bus_to_hcd(udev->bus);
 
 	if (udev->config == NULL) {
+		usb_request_apple_carplay(udev);
 		err = usb_get_configuration(udev);
 		if (err < 0) {
 			if (err != -ENODEV)

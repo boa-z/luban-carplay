@@ -53,6 +53,42 @@ static bool is_uac3_config(struct usb_interface_descriptor *desc)
 	return desc->bInterfaceProtocol == UAC_VERSION_3;
 }
 
+static int apple_carplay_configuration(struct usb_device *udev)
+{
+	int config, ethernet = 0;
+	u16 product = le16_to_cpu(udev->descriptor.idProduct);
+
+	if (!IS_ENABLED(CONFIG_USB_APPLE_CARPLAY) ||
+	    le16_to_cpu(udev->descriptor.idVendor) != 0x05ac ||
+	    product < 0x1200 || product >= 0x1300)
+		return 0;
+
+	for (config = 0; config < udev->descriptor.bNumConfigurations; config++) {
+		struct usb_host_config *candidate = &udev->config[config];
+		bool mux = false, ncm = false, data = false, apple_eth = false;
+		int interface;
+
+		if (usb_get_max_power(udev, candidate) > udev->bus_mA)
+			continue;
+		for (interface = 0; interface < candidate->desc.bNumInterfaces; interface++) {
+			struct usb_interface_descriptor *desc =
+				&candidate->intf_cache[interface]->altsetting[0].desc;
+
+			if (desc->bInterfaceClass == USB_CLASS_VENDOR_SPEC) {
+				mux |= desc->bInterfaceSubClass == 0xfe && desc->bInterfaceProtocol == 2;
+				apple_eth |= desc->bInterfaceSubClass == 0xfd && desc->bInterfaceProtocol == 1;
+			}
+			ncm |= desc->bInterfaceClass == USB_CLASS_COMM && desc->bInterfaceSubClass == 0x0d;
+			data |= desc->bInterfaceClass == USB_CLASS_CDC_DATA;
+		}
+		if (mux && ncm && data)
+			return candidate->desc.bConfigurationValue;
+		if (mux && apple_eth && !ethernet)
+			ethernet = candidate->desc.bConfigurationValue;
+	}
+	return ethernet;
+}
+
 int usb_choose_configuration(struct usb_device *udev)
 {
 	int i;
@@ -62,6 +98,9 @@ int usb_choose_configuration(struct usb_device *udev)
 
 	if (usb_device_is_owned(udev))
 		return 0;
+	i = apple_carplay_configuration(udev);
+	if (i)
+		return i;
 
 	best = NULL;
 	c = udev->config;

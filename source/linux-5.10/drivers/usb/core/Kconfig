@@ -17,6 +17,14 @@ config USB_ANNOUNCE_NEW_DEVICES
 
 comment "Miscellaneous USB options"
 
+config USB_APPLE_CARPLAY
+	bool "Request Apple CarPlay USB configurations during enumeration"
+	help
+	  Request CarPlay mode from Apple mobile devices before usbcore
+	  caches their configuration descriptors. Userspace selects the
+	  configuration and manages USBMUX; network drivers bind normally.
+	  Leave this disabled on systems that do not act as a CarPlay host.
+
 config USB_DEFAULT_PERSIST
 	bool "Enable USB persist by default"
 	default y
