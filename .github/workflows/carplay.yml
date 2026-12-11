@@ -15,7 +15,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           submodules: recursive
-      - run: ./carplay/build host-test
+      - name: Run native Receiver and carplayd IPC tests
+        run: ./carplay/build host-test
 
   firmware:
     name: D213 Linux NAND (${{ matrix.radio }}, ${{ matrix.authentication }})
@@ -44,7 +45,7 @@ jobs:
       - name: Install SDK host prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential cmake cpio dosfstools fakeroot file flex gawk libncurses-dev libssl-dev mtools pkg-config python3-dev rsync unzip wget xz-utils
+          sudo apt-get install -y bc bison build-essential cmake cpio dosfstools fakeroot file flex gawk jq libncurses-dev libssl-dev mtools pkg-config python3-dev qemu-user rsync unzip wget xz-utils
       - name: Fetch the pinned SDK toolchain
         run: git lfs pull --include=toolchain/riscv64-linux-glibc-x86_64-V2.10.1.tar.gz --exclude= origin
       - name: Cross-build and verify NAND firmware
@@ -53,6 +54,12 @@ jobs:
           CARPLAY_AUTH_PROFILE: ${{ matrix.authentication }}
           JOBS: 4
         run: ./carplay/build firmware
+      - name: Package and test carplayd and carplay-launcher on RISC-V C906
+        env:
+          CARPLAY_OUTPUT: ${{ matrix.output }}
+        run: |
+          bash carplay/scripts/package-d213-app "$CARPLAY_OUTPUT" "$RUNNER_TEMP"
+          sh carplay/scripts/test-d213-carplay "$CARPLAY_OUTPUT" "$RUNNER_TEMP/receiver-package"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: D213ECV-DEMO-V4-0-linux-nand-${{ matrix.radio }}-${{ matrix.authentication }}
@@ -62,3 +69,8 @@ jobs:
             ${{ matrix.output }}/images/firmware-manifest.json
             ${{ matrix.output }}/images/SHA256SUMS
             ${{ matrix.output }}/images/diplay-local.args
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rt-carplay-demo-linux-riscv64-D213-${{ matrix.radio }}-${{ matrix.authentication }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/rt-carplay-demo-d213-riscv64.tar.gz
