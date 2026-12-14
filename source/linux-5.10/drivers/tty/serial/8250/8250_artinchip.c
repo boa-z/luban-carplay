@@ -149,12 +149,12 @@ static void aic8250_set_termios(struct uart_port *p, struct ktermios *termios,
 	struct aic8250_data *d = to_aic8250_data(p->private_data);
 	unsigned int timeout = AIC_UART_SETTING_TIMEOUT;
 	struct uart_8250_port *up = up_to_u8250p(p);
-	unsigned char old_mcr = 0;
+	unsigned char mode;
 	unsigned int module_clk;
 	unsigned int baud;
 
 	baud = tty_termios_baud_rate(termios);
-	old_mcr = serial8250_in_MCR(up);
+	mode = serial8250_in_MCR(up) & ~AIC_UART_MCR_FUNC_MASK;
 	serial8250_out_MCR(up, UART_MCR_LOOP);
 
 	while (timeout--) {
@@ -184,12 +184,14 @@ static void aic8250_set_termios(struct uart_port *p, struct ktermios *termios,
 	clk_set_rate(d->clk, module_clk);
 	clk_prepare_enable(d->clk);
 
+	up->capabilities |= UART_CAP_AFE;
 	p->status &= ~UPSTAT_AUTOCTS;
 	if (termios->c_cflag & CRTSCTS)
 		p->status |= UPSTAT_AUTOCTS;
 
 	serial8250_do_set_termios(p, termios, old);
-	serial8250_out_MCR(up, old_mcr);
+	if (mode == AIC_UART_MCR_SIRE)
+		serial8250_out_MCR(up, serial8250_in_MCR(up) | mode);
 }
 
 static void aic8250_set_ldisc(struct uart_port *p, struct ktermios *termios)
