@@ -2,7 +2,7 @@
 
 > 本文件为 AI 辅助编程工具提供项目上下文，请优先阅读。
 
-Linux CarPlay 的板级配置、构建和验证由 [独立 External Tree](https://github.com/boa-z/luban-carplay-external) 维护，在本仓库由 `carplay/` 子模块固定。使用 `git submodule update --init --recursive` 获取源码。跨平台协议和应用分别由 `rt-carplay` 和 `rt-carplay-demo` 维护。请遵循 [CarPlay 工程说明](https://github.com/boa-z/luban-carplay-external/blob/main/AGENTS.md)。
+Linux 投屏的板级配置、构建和验证由 [独立 External Tree](https://github.com/boa-z/luban-carplay-external) 维护，在本仓库由 `carplay/` 子模块固定。使用 `git submodule update --init --recursive` 获取源码。跨平台协议分别由 `rt-carplay` 和 `rt-androidauto` 维护，应用由 `rt-carplay-demo` 维护。请遵循 [投屏工程说明](https://github.com/boa-z/luban-carplay-external/blob/main/AGENTS.md)。
 
 ## 一句话描述
 

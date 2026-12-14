@@ -2,7 +2,7 @@
 
 匠芯创（ArtInChip）Linux SDK，基于 Buildroot 系统深度定制和优化，支持 OpenSBI + U-Boot + Linux-5.10 启动链。
 
-本下游仓库为 D213ECV-DEMO-V4-0 提供 SDK 适配，板级配置由 `carplay/` 子模块固定。SDK 中该板对应 `d211/demo128_nand`。执行 `git submodule update --init --recursive` 后可使用 `./carplay/build firmware`。构建依赖、镜像检查和上板步骤见 [Linux CarPlay 工程指南](https://github.com/boa-z/luban-carplay-external)。
+本下游仓库为 D213ECV-DEMO-V4-0 提供 SDK 适配，板级配置由 `carplay/` 子模块固定。SDK 中该板对应 `d211/demo128_nand`。执行 `git submodule update --init --recursive` 后，使用 `./carplay/build firmware` 构建双协议镜像，或追加 `--protocol carplay`、`--protocol androidauto` 选择单协议。使用 `./carplay/build app --dev` 编译本地组件改动。构建依赖、SDK 集成和上板步骤见 [Linux 投屏开发文档](https://github.com/boa-z/luban-carplay-external/tree/main/docs)。
 
 ## 架构概览
 
