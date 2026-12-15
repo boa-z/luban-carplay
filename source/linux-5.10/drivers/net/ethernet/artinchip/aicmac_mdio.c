@@ -180,6 +180,14 @@ int aicmac_mdio_register(void *priv_ptr)
 	if (!mdio_bus_data)
 		return 0;
 
+	if (device_property_read_bool(dev, "aic,reset-before-mdio")) {
+		err = aicmac_mac_reg_reset(priv->resource->ioaddr);
+		if (err) {
+			dev_err(dev, "MAC reset before PHY probe failed: %d\n", err);
+			return err;
+		}
+	}
+
 	new_bus = mdiobus_alloc();
 	if (!new_bus)
 		return -ENOMEM;
