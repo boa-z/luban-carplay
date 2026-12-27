@@ -17,6 +17,7 @@
 /output
 /dl/carplay-lvgl/
 /dl/carplay-rtk-hciattach/
+/dl/iptables/
 target/d211/Config.in.old
 source/third-party/
 source/uboot-2021.10/arch/riscv/dts/d211-ddr.dtsi
